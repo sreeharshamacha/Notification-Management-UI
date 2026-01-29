@@ -22,9 +22,12 @@ export const useThymeleafPreview = (content, mockData) => {
             setError(null);
             try {
                 const response = await templateService.preview({ content, data: mockData });
-                setPreview(response.data);
+                // Extracting data from ApiResponse structure
+                setPreview(response.data.data);
             } catch (err) {
-                setError(err.response?.data || err.message);
+                // Handle both ApiResponse error and catch-all errors
+                const errorData = err.response?.data;
+                setError(errorData?.message || errorData || err.message);
             } finally {
                 setLoading(false);
             }

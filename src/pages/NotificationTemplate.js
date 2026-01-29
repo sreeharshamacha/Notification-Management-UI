@@ -57,7 +57,9 @@ const NotificationTemplate = () => {
                 channelService.list()
             ]);
             setTemplates(tRes.data.data);
-            setApps(aRes.data.data.map(app => ({ value: app.applicationId, label: app.applicationName, code: app.applicationCode })));
+            setApps(aRes.data.data
+                .filter(app => app.status === '01')
+                .map(app => ({ value: app.applicationId, label: app.applicationName, code: app.applicationCode })));
             setChannels(cRes.data.data.map(ch => ({ value: ch.channelId.toString(), label: ch.channelType })));
         } catch (error) {
             notifications.show({ title: 'Error', message: 'Failed to fetch data', color: 'red' });
