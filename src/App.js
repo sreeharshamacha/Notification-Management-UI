@@ -5,7 +5,8 @@ import { IconAppWindow, IconTemplate, IconNotification } from '@tabler/icons-rea
 import ApplicationOnboarding from './pages/ApplicationOnboarding';
 import NotificationTemplate from './pages/NotificationTemplate';
 import AuditLogs from './pages/AuditLogs';
-import { IconHistory } from '@tabler/icons-react';
+import MasterData from './pages/MasterData';
+import { IconHistory, IconDatabase } from '@tabler/icons-react';
 
 const App = () => {
     const [mobileOpened, { toggle: toggleMobile }] = useDisclosure();
@@ -16,6 +17,7 @@ const App = () => {
         switch (activeTab) {
             case 'onboarding': return <ApplicationOnboarding />;
             case 'templates': return <NotificationTemplate />;
+            case 'master-data': return <MasterData />;
             case 'audits': return <AuditLogs />;
             default: return <ApplicationOnboarding />;
         }
@@ -59,6 +61,15 @@ const App = () => {
                     leftSection={<IconTemplate size={16} />}
                     active={activeTab === 'templates'}
                     onClick={() => setActiveTab('templates')}
+                    variant="filled"
+                    radius="md"
+                    mt="xs"
+                />
+                <NavLink
+                    label="Master Data Master"
+                    leftSection={<IconDatabase size={16} />}
+                    active={activeTab === 'master-data'}
+                    onClick={() => setActiveTab('master-data')}
                     variant="filled"
                     radius="md"
                     mt="xs"

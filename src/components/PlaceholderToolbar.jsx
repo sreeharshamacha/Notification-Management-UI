@@ -11,9 +11,10 @@ export const PlaceholderToolbar = ({ editor, dataSchema }) => {
     };
 
     const insertLoop = (listName) => {
+        const itemKey = listName.toLowerCase().endsWith('list') ? listName.replace(/list$/i, 'Item') : 'item';
         const loopStart = `<tr th:each="item : ${"$"}{${listName}}">`;
         const loopEnd = `</tr>`;
-        editor.chain().focus().insertContent(`<table>${loopStart}<td>${"$"}{item.name}</td>${loopEnd}</table>`).run();
+        editor.chain().focus().insertContent(`<table>${loopStart}<td>${"$"}{item.${itemKey}}</td>${loopEnd}</table>`).run();
     };
 
     const insertTable = () => {

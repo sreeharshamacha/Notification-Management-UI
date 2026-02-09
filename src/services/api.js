@@ -31,4 +31,14 @@ export const managementService = {
     getAudits: () => api.get('/management/audits'),
 };
 
+export const masterDataService = {
+    add: (data) => api.post('/master-data/add', data),
+    update: (data) => api.put('/master-data/update', data),
+    list: () => api.get('/master-data/list'),
+    listCategories: () => api.get('/master-data/categories'),
+    getByCategory: (category) => api.get(`/master-data/category/${category}`),
+    get: (id) => api.get(`/master-data/get/${id}`),
+    delete: (id) => api.delete(`/master-data/delete/${id}`),
+};
+
 export default api;

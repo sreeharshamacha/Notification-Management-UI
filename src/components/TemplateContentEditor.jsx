@@ -106,14 +106,16 @@ const TemplateContentEditor = ({ value, onChange, dataSchema, label, layout = 'h
             const mock = {};
             Object.keys(schema).forEach((key) => {
                 if (Array.isArray(schema[key])) {
+                    // Generate a list of 2 items for preview
+                    const itemPattern = schema[key][0];
                     mock[key] = [
-                        { id: 1, name: 'Sample Item A', val: '$10.00' },
-                        { id: 2, name: 'Sample Item B', val: '$20.00' },
+                        Object.keys(itemPattern).reduce((obj, k) => ({ ...obj, [k]: `${itemPattern[k]} (A)` }), {}),
+                        Object.keys(itemPattern).reduce((obj, k) => ({ ...obj, [k]: `${itemPattern[k]} (B)` }), {}),
                     ];
-                } else if (typeof schema[key] === 'object') {
+                } else if (typeof schema[key] === 'object' && schema[key] !== null) {
                     mock[key] = generateMock(schema[key]);
                 } else {
-                    mock[key] = `[${key} Placeholder]`;
+                    mock[key] = schema[key] || `[${key}]`;
                 }
             });
             return mock;

@@ -1,32 +1,22 @@
 import React, { useEffect, useState } from 'react';
 import {
     Title, Text, Button, Table, ActionIcon, Group,
-    Modal, TextInput, Select, Stack, Paper, Box, FileInput
+    TextInput, Select, Stack, Paper, Box
 } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { IconEdit, IconTrash, IconPlus } from '@tabler/icons-react';
-import { templateService, onboardingService, channelService } from '../services/api';
+import { templateService, onboardingService, channelService, masterDataService } from '../services/api';
 import TemplateContentEditor from '../components/TemplateContentEditor';
-
-const placeholderSchema = {
-    user: {
-        name: 'John Doe',
-        email: 'john@example.com'
-    },
-    order: {
-        id: 'ORD-12345',
-        total: '$99.99'
-    },
-    items: [] // For loops
-};
 
 const NotificationTemplate = () => {
     const [templates, setTemplates] = useState([]);
     const [apps, setApps] = useState([]);
     const [channels, setChannels] = useState([]);
+    const [categories, setCategories] = useState([]);
     const [opened, setOpened] = useState(false);
     const [editingTemplate, setEditingTemplate] = useState(null);
+    const [dataSchema, setDataSchema] = useState({});
 
     const form = useForm({
         initialValues: {
@@ -36,6 +26,7 @@ const NotificationTemplate = () => {
             applicationCode: '',
             channelId: '',
             subject: '',
+            masterDataCategory: '',
             content: '',
             logo: '',
             banner: '',
@@ -51,16 +42,18 @@ const NotificationTemplate = () => {
 
     const fetchData = async () => {
         try {
-            const [tRes, aRes, cRes] = await Promise.all([
+            const [tRes, aRes, cRes, catRes] = await Promise.all([
                 templateService.list(),
                 onboardingService.list(),
-                channelService.list()
+                channelService.list(),
+                masterDataService.listCategories()
             ]);
             setTemplates(tRes.data.data);
             setApps(aRes.data.data
                 .filter(app => app.status === '01')
                 .map(app => ({ value: app.applicationId, label: app.applicationName, code: app.applicationCode })));
             setChannels(cRes.data.data.map(ch => ({ value: ch.channelId.toString(), label: ch.channelType })));
+            setCategories(catRes.data.data.map(cat => ({ value: cat, label: cat })));
         } catch (error) {
             notifications.show({ title: 'Error', message: 'Failed to fetch data', color: 'red' });
         }
@@ -70,9 +63,40 @@ const NotificationTemplate = () => {
         fetchData();
     }, []);
 
+    const fetchCategoryData = async (category) => {
+        if (!category) {
+            setDataSchema({});
+            return;
+        }
+        try {
+            const response = await masterDataService.getByCategory(category);
+            const items = response.data.data;
+            const schema = {};
+            const loops = {};
+
+            items.forEach(item => {
+                if (item.masterKey.toLowerCase().endsWith('list')) {
+                    loops[item.masterKey] = [{ [item.masterKey.replace(/list$/i, 'Item')]: item.masterValue }];
+                } else {
+                    schema[item.masterKey] = item.masterValue;
+                }
+            });
+
+            setDataSchema({ ...schema, ...loops });
+        } catch (error) {
+            notifications.show({ title: 'Error', message: 'Failed to fetch category data', color: 'red' });
+        }
+    };
+
+    const handleCategoryChange = (val) => {
+        form.setFieldValue('masterDataCategory', val);
+        fetchCategoryData(val);
+    };
+
     const handleCreate = () => {
         setEditingTemplate(null);
         form.reset();
+        setDataSchema({});
         setOpened(true);
     };
 
@@ -85,11 +109,17 @@ const NotificationTemplate = () => {
             applicationCode: tmpl.applicationCode,
             channelId: tmpl.channelId?.toString(),
             subject: tmpl.subject,
-            content: tmpl.content ? atob(tmpl.content) : '', // Decode if it's base64
+            masterDataCategory: tmpl.masterDataCategory || '',
+            content: tmpl.content ? atob(tmpl.content) : '',
             logo: tmpl.logo,
             banner: tmpl.banner,
             status: tmpl.status,
         });
+        if (tmpl.masterDataCategory) {
+            fetchCategoryData(tmpl.masterDataCategory);
+        } else {
+            setDataSchema({});
+        }
         setOpened(true);
     };
 
@@ -100,7 +130,7 @@ const NotificationTemplate = () => {
                 ...values,
                 applicationCode: selectedApp?.code,
                 channelId: parseInt(values.channelId),
-                content: btoa(values.content), // Encode content to base64 for blob
+                content: btoa(values.content),
             };
 
             if (editingTemplate) {
@@ -201,13 +231,23 @@ const NotificationTemplate = () => {
                                 <TextInput label="Template Code" placeholder="Enter code" {...form.getInputProps('templateCode')} required />
                             </Group>
 
-                            <Select
-                                label="Channel Type"
-                                placeholder="Select channel"
-                                data={channels}
-                                {...form.getInputProps('channelId')}
-                                required
-                            />
+                            <Group grow>
+                                <Select
+                                    label="Channel Type"
+                                    placeholder="Select channel"
+                                    data={channels}
+                                    {...form.getInputProps('channelId')}
+                                    required
+                                />
+                                <Select
+                                    label="Master Data Category"
+                                    placeholder="Select category"
+                                    data={categories}
+                                    value={form.values.masterDataCategory}
+                                    onChange={handleCategoryChange}
+                                    clearable
+                                />
+                            </Group>
 
                             <TextInput
                                 label={isEmail ? "Subject Line" : "Subject"}
@@ -219,7 +259,7 @@ const NotificationTemplate = () => {
                                 label="Template Content (HTML/Thymeleaf)"
                                 value={form.values.content}
                                 onChange={(html) => form.setFieldValue('content', html)}
-                                dataSchema={placeholderSchema}
+                                dataSchema={dataSchema}
                                 layout={isEmail ? 'horizontal' : 'vertical'}
                             />
 
